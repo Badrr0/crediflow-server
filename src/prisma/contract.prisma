@@ -1,0 +1,260 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model User {
+  id        Int    @id @default(autoincrement())
+  email     String @unique
+  password  String
+  name      String
+
+  tokenVersion Int @default(0)
+
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  memberships    Membership[]
+  passwordResets PasswordReset[]
+}
+
+model Workspace {
+  id       Int    @id @default(autoincrement())
+  name     String
+  currency String @default("MAD")
+
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  memberships Membership[]
+  customers   Customer[]
+  products    Product[]
+  sales       Sale[]
+  payments    Payment[]
+  saleItems   SaleItem[]
+}
+
+model Membership {
+  id          Int    @id @default(autoincrement())
+  userId      Int
+  workspaceId Int
+  role        String @default("member")
+
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  user User @relation(
+    fields: [userId],
+    references: [id]
+  )
+
+  workspace Workspace @relation(
+    fields: [workspaceId],
+    references: [id]
+  )
+
+  salesCreated Sale[] @relation("SaleCreatorMembership")
+
+  paymentsRecorded Payment[] @relation("PaymentRecorderMembership")
+
+  @@unique([userId, workspaceId])
+}
+
+model Customer {
+  id          Int     @id @default(autoincrement())
+  workspaceId Int
+  name        String
+  phone       String?
+  email       String?
+  notes       String?
+
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  workspace Workspace @relation(
+    fields: [workspaceId],
+    references: [id]
+  )
+
+  sales Sale[]
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId, name])
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  workspaceId Int
+  name        String
+  sku         String?
+  description String?
+  price       Decimal(as: string, precision: 12, scale: 2)
+  isActive    Boolean  @default(true)
+
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  workspace Workspace @relation(
+    fields: [workspaceId],
+    references: [id]
+  )
+
+  saleItems SaleItem[]
+
+  @@unique([id, workspaceId])
+  @@unique([workspaceId, sku])
+  @@index([workspaceId, name])
+
+  @@check(
+    expression: sql`price >= 0`,
+    name: "product_price_nonnegative"
+  )
+}
+
+model Sale {
+  id          Int @id @default(autoincrement())
+  workspaceId Int
+  customerId  Int
+  createdById Int
+
+  totalAmount Decimal(as: string, precision: 12, scale: 2)
+
+  note   String?
+  soldAt DateTime @default(now()) @onCreate(now())
+
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  workspace Workspace @relation(
+    fields: [workspaceId],
+    references: [id]
+  )
+
+  customer Customer @relation(
+    fields: [customerId, workspaceId],
+    references: [id, workspaceId]
+  )
+
+  creatorMembership Membership @relation(
+    "SaleCreatorMembership",
+    fields: [createdById, workspaceId],
+    references: [userId, workspaceId]
+  )
+
+  items SaleItem[]
+
+  payments Payment[]
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId, soldAt])
+  @@index([customerId])
+
+  @@check(
+    expression: sql`"totalAmount" >= 0`,
+    name: "sale_total_nonnegative"
+  )
+}
+
+model SaleItem {
+  id          Int @id @default(autoincrement())
+  workspaceId Int
+  saleId      Int
+  productId   Int?
+
+  productName String
+  quantity    Int @default(1)
+
+  unitPrice Decimal(as: string, precision: 12, scale: 2)
+  lineTotal Decimal(as: string, precision: 12, scale: 2)
+
+  workspace Workspace @relation(
+    fields: [workspaceId],
+    references: [id]
+  )
+
+  sale Sale @relation(
+    fields: [saleId, workspaceId],
+    references: [id, workspaceId]
+  )
+
+  product Product? @relation(
+    fields: [productId, workspaceId],
+    references: [id, workspaceId],
+    onDelete: Restrict
+  )
+
+  @@index([saleId])
+
+  @@check(
+    expression: sql`quantity > 0`,
+    name: "sale_item_quantity_positive"
+  )
+
+  @@check(
+    expression: sql`"unitPrice" >= 0`,
+    name: "sale_item_unit_price_nonnegative"
+  )
+
+  @@check(
+    expression: sql`"lineTotal" >= 0 AND "lineTotal" = quantity * "unitPrice"`,
+    name: "sale_item_line_total_valid"
+  )
+}
+
+model Payment {
+  id           Int @id @default(autoincrement())
+  workspaceId  Int
+  saleId       Int
+  recordedById Int
+
+  amount Decimal(as: string, precision: 12, scale: 2)
+
+  method String @default("cash")
+  note   String?
+
+  paidAt    DateTime @default(now()) @onCreate(now())
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  workspace Workspace @relation(
+    fields: [workspaceId],
+    references: [id]
+  )
+
+  sale Sale @relation(
+    fields: [saleId, workspaceId],
+    references: [id, workspaceId]
+  )
+
+  recorderMembership Membership @relation(
+    "PaymentRecorderMembership",
+    fields: [recordedById, workspaceId],
+    references: [userId, workspaceId]
+  )
+
+  @@index([workspaceId, paidAt])
+  @@index([saleId])
+
+  @@check(
+    expression: sql`amount > 0`,
+    name: "payment_amount_positive"
+  )
+}
+
+model PasswordReset {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  user User @relation(
+    fields: [userId],
+    references: [id],
+    onDelete: Cascade
+  )
+
+  @@index([userId])
+  @@index([token])
+}
