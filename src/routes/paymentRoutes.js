@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 
 import {
@@ -8,10 +7,12 @@ import {
 } from '../controllers/paymentController.js';
 
 import { authenticateToken } from '../middleware/auth.js';
+import { requireActiveSubscription } from '../middleware/requireActiveSubscription.js';
 
 const router = Router();
 
 router.use(authenticateToken);
+router.use(requireActiveSubscription);
 
 router.get('/', listPayments);
 router.post('/', createPayment);

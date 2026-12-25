@@ -1,4 +1,5 @@
 import { Router } from 'express';
+
 import {
   listProducts,
   getProduct,
@@ -6,12 +7,15 @@ import {
   updateProduct,
   deleteProduct,
 } from '../controllers/productController.js';
+
 import { authenticateToken } from '../middleware/auth.js';
+import { requireActiveSubscription } from '../middleware/requireActiveSubscription.js';
 
 const router = Router();
 
-// All product routes require authentication
+// All product routes require authentication and an active subscription.
 router.use(authenticateToken);
+router.use(requireActiveSubscription);
 
 router.get('/', listProducts);
 router.get('/:id', getProduct);

@@ -1,3 +1,4 @@
+
 // use prisma-8
 
 capabilities {
@@ -28,12 +29,13 @@ model Workspace {
   createdAt DateTime @default(now()) @onCreate(now())
   updatedAt temporal.UpdatedAt
 
-  memberships Membership[]
-  customers   Customer[]
-  products    Product[]
-  sales       Sale[]
-  payments    Payment[]
-  saleItems   SaleItem[]
+  memberships  Membership[]
+  customers    Customer[]
+  products     Product[]
+  sales        Sale[]
+  payments     Payment[]
+  saleItems    SaleItem[]
+  subscriptions Subscription[]
 }
 
 model Membership {
@@ -257,4 +259,29 @@ model PasswordReset {
 
   @@index([userId])
   @@index([token])
+}
+
+model Subscription {
+  id          Int @id @default(autoincrement())
+  workspaceId Int
+
+  status String @default("PENDING")
+
+  price        Decimal(as: string, precision: 12, scale: 2) @default(150.00)
+  currency     String @default("MAD")
+  durationDays Int    @default(31)
+
+  startDate DateTime?
+  endDate   DateTime?
+
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  workspace Workspace @relation(
+    fields: [workspaceId],
+    references: [id]
+  )
+
+  @@index([workspaceId, status])
+  @@index([workspaceId, endDate])
 }

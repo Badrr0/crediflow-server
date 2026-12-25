@@ -9,11 +9,13 @@ import {
 } from '../controllers/customerController.js';
 
 import { authenticateToken } from '../middleware/auth.js';
+import { requireActiveSubscription } from '../middleware/requireActiveSubscription.js';
 
 const router = Router();
 
-// All customer routes require authentication
+// All customer routes require authentication and an active subscription.
 router.use(authenticateToken);
+router.use(requireActiveSubscription);
 
 // GET /api/customers
 router.get('/', getCustomers);

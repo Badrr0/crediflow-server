@@ -1,43 +1,64 @@
-﻿# CrediFlow API Documentation
+\# CrediFlow API Documentation
 
-## Base URL
+
+
+\## Base URL
+
 http://localhost:5000
 
-## Authentication
-- JWT token (7 days)
-- Header: `Authorization: Bearer <token>`
 
-## Endpoints
 
-### 1. Health Check - GET /
-Response 200:
+\## Authentication
+
+
+
+Ø§Ù„Ù†Ø¸Ø§Ù… ÙŠØ³ØªØ®Ø¯Ù… \*\*JWT (JSON Web Token)\*\*.
+
+
+
+\- Ø¨Ø¹Ø¯ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ Ø£Ùˆ Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ø­Ø³Ø§Ø¨ØŒ ØªØ­ØµÙ„ Ø¹Ù„Ù‰ `token`
+
+\- Ø£Ø±Ø³Ù„ Ø§Ù„ØªÙˆÙƒÙ† ÙÙŠ ÙƒÙ„ Ø·Ù„Ø¨ Ù…Ø­Ù…ÙŠ Ø¹Ø¨Ø± Ø§Ù„Ù€ header:
+
+
+
+\- Ù…Ø¯Ø© ØµÙ„Ø§Ø­ÙŠØ© Ø§Ù„ØªÙˆÙƒÙ†: \*\*7 Ø£ÙŠØ§Ù…\*\* (604800 Ø«Ø§Ù†ÙŠØ©)
+
+\- Ø§Ù„ØªÙˆÙƒÙ† ÙŠØ­ØªÙˆÙŠ Ø¹Ù„Ù‰: `userId`, `workspaceId`, `iat`, `exp`
+
+
+
+\---
+
+
+
+\## Endpoints
+
+
+
+\### 1. Health Check
+
+
+
+\*\*`GET /`\*\*
+
+
+
+ÙØ­Øµ Ø³Ø±ÙŠØ¹ Ø£Ù† Ø§Ù„Ø®Ø§Ø¯Ù… ÙŠØ¹Ù…Ù„.
+
+
+
+\*\*Request:\*\*
+
+```powershell
+
+Invoke-RestMethod -Uri "http://localhost:5000/" -Method GET
 {
-  "name": "CrediFlow API",
-  "status": "success"
+
+\&#x20; "name": "CrediFlow API",
+
+\&#x20; "message": "API is running successfully!",
+
+\&#x20; "status": "success"
+
 }
-
-### 2. Register - POST /api/auth/register
-Body: name, email, password, workspaceName
-Response 201: user + workspace + token
-Errors: 400 (validation), 409 (email exists)
-
-### 3. Login - POST /api/auth/login
-Body: email, password, workspaceId
-Response 200: user + workspace + token
-Errors: 400, 401 (wrong credentials)
-
-### 4. Get Me - GET /api/auth/me (Protected)
-Header: Authorization: Bearer <token>
-Response 200: user + workspace
-Errors: 401 (no/invalid token)
-
-## Status Codes
-- 200 OK
-- 201 Created
-- 400 Bad Request
-- 401 Unauthorized
-- 409 Conflict
-- 500 Server Error
-
-## JWT Payload
-{ userId, workspaceId, iat, exp }

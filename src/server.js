@@ -8,6 +8,8 @@ import productRoutes from './routes/productRoutes.js';
 import saleRoutes from './routes/saleRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import workspaceRoutes from './routes/workspaceRoutes.js';
+import subscriptionRoutes from './routes/subscriptionRoutes.js';
+import platformAdminRoutes from './routes/platformAdminRoutes.js';
 
 const app = express();
 
@@ -67,6 +69,8 @@ app.use('/api/products', productRoutes);
 app.use('/api/sales', saleRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/workspace', workspaceRoutes);
+app.use('/api/subscriptions', subscriptionRoutes);
+app.use('/api/admin', platformAdminRoutes);
 
 // ========================================
 // SERVER

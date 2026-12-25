@@ -1,3 +1,4 @@
+
 import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
@@ -135,7 +136,19 @@ export async function register(req, res) {
         role: 'owner',
       });
 
-      return { user, workspace, membership };
+      // Create an initial pending subscription for the workspace.
+      const subscription = await tx.orm.public.Subscription.create({
+        workspaceId: workspace.id,
+        status: 'PENDING',
+        updatedAt: new Date(),
+      });
+
+      return {
+        user,
+        workspace,
+        membership,
+        subscription,
+      };
     });
 
     const accessToken = createAccessToken(
@@ -169,6 +182,7 @@ export async function register(req, res) {
     });
   } catch (error) {
     console.error('Register error:', error);
+
     return res.status(500).json({
       status: 'error',
       message: 'حدث خطأ أثناء إنشاء الحساب',
@@ -277,6 +291,7 @@ export async function login(req, res) {
     });
   } catch (error) {
     console.error('Login error:', error);
+
     return res.status(500).json({
       status: 'error',
       message: 'حدث خطأ أثناء تسجيل الدخول',
@@ -376,6 +391,7 @@ export async function refresh(req, res) {
     });
   } catch (error) {
     console.error('Refresh error:', error);
+
     return res.status(500).json({
       status: 'error',
       message: 'حدث خطأ أثناء تجديد رمز الدخول',
@@ -404,7 +420,9 @@ export async function logout(req, res) {
 
     await db.orm.public.User
       .where({ id: userId })
-      .updateFirst({ tokenVersion: user.tokenVersion + 1 });
+      .updateFirst({
+        tokenVersion: user.tokenVersion + 1,
+      });
 
     return res.status(200).json({
       status: 'success',
@@ -412,6 +430,7 @@ export async function logout(req, res) {
     });
   } catch (error) {
     console.error('Logout error:', error);
+
     return res.status(500).json({
       status: 'error',
       message: 'حدث خطأ أثناء تسجيل الخروج',
@@ -477,6 +496,7 @@ export async function getMe(req, res) {
     });
   } catch (error) {
     console.error('GetMe error:', error);
+
     return res.status(500).json({
       status: 'error',
       message: 'حدث خطأ أثناء جلب بيانات الحساب',
@@ -515,7 +535,11 @@ export async function changePassword(req, res) {
       });
     }
 
-    const isValid = await argon2.verify(user.password, currentPassword);
+    const isValid = await argon2.verify(
+      user.password,
+      currentPassword
+    );
+
     if (!isValid) {
       return res.status(401).json({
         status: 'error',
@@ -538,6 +562,7 @@ export async function changePassword(req, res) {
     });
   } catch (error) {
     console.error('ChangePassword error:', error);
+
     return res.status(500).json({
       status: 'error',
       message: 'حدث خطأ أثناء تغيير كلمة المرور',
@@ -574,7 +599,9 @@ export async function forgotPassword(req, res) {
       });
     }
 
-    const token = Math.floor(100000 + Math.random() * 900000).toString();
+    const token = Math.floor(
+      100000 + Math.random() * 900000
+    ).toString();
 
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
@@ -599,7 +626,9 @@ export async function forgotPassword(req, res) {
 
     const isProduction = process.env.NODE_ENV === 'production';
 
-    console.log(`[PASSWORD RESET] Email: ${email} | Token: ${token}`);
+    console.log(
+      `[PASSWORD RESET] Email: ${email} | Token: ${token}`
+    );
 
     return res.status(200).json({
       status: 'success',
@@ -608,6 +637,7 @@ export async function forgotPassword(req, res) {
     });
   } catch (error) {
     console.error('ForgotPassword error:', error);
+
     return res.status(500).json({
       status: 'error',
       message: 'حدث خطأ أثناء إرسال طلب إعادة التعيين',
@@ -680,7 +710,9 @@ export async function resetPassword(req, res) {
 
     await db.orm.public.PasswordReset
       .where({ id: reset.id })
-      .updateFirst({ usedAt: new Date() });
+      .updateFirst({
+        usedAt: new Date(),
+      });
 
     return res.status(200).json({
       status: 'success',
@@ -688,6 +720,7 @@ export async function resetPassword(req, res) {
     });
   } catch (error) {
     console.error('ResetPassword error:', error);
+
     return res.status(500).json({
       status: 'error',
       message: 'حدث خطأ أثناء إعادة تعيين كلمة المرور',
