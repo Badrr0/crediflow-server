@@ -1,3 +1,4 @@
+
 import { z } from 'zod';
 import { db } from '../prisma/db.ts';
 
@@ -7,8 +8,19 @@ import { db } from '../prisma/db.ts';
 
 const customerSchema = z.object({
   name: z.string().trim().min(2).max(100),
+
   phone: z.string().trim().max(30).nullable().optional(),
-  email: z.string().trim().email().max(255).nullable().optional(),
+
+  // Empty email is converted to null.
+  // If provided, it must be a valid email address.
+  email: z.preprocess(
+    (value) =>
+      typeof value === 'string' && value.trim() === ''
+        ? null
+        : value,
+    z.string().trim().email().max(255).nullable().optional()
+  ),
+
   notes: z.string().trim().max(2000).nullable().optional(),
 });
 
