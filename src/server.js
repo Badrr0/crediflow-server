@@ -1,4 +1,5 @@
-﻿import express from 'express';
+﻿
+import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
 
@@ -12,6 +13,14 @@ import subscriptionRoutes from './routes/subscriptionRoutes.js';
 import platformAdminRoutes from './routes/platformAdminRoutes.js';
 
 const app = express();
+
+// ========================================
+// TRUST PROXY — Bonto deployment
+// ========================================
+
+// Trust one reverse proxy in front of the application.
+// This allows Express to handle X-Forwarded-For correctly.
+app.set('trust proxy', 1);
 
 // ========================================
 // CORS — restricted to allowed origins
@@ -81,4 +90,5 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`CrediFlow API running on port ${PORT}`);
   console.log(`CORS allowed origins: ${allowedOrigins.join(', ')}`);
+  console.log('Trust proxy: 1');
 });
